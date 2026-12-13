@@ -12,7 +12,7 @@
 
 MVP da pós-graduação em Engenharia de Software (PUC-Rio).
 
-> **Vídeo de demonstração (até 3 min):** veja [docs/video.md](docs/video.md).
+> **Vídeo de demonstração:** _link a adicionar_
 
 ## Onde está cada parte da entrega
 
@@ -25,7 +25,6 @@ MVP da pós-graduação em Engenharia de Software (PUC-Rio).
 | Back-end que carrega o modelo | [`api/app.py`](api/app.py) e [`api/ml/`](api/ml) |
 | Front-end para digitar um imóvel e ver a previsão | [`api/templates/index.html`](api/templates/index.html) e [`api/static/`](api/static) |
 | Teste com PyTest que barra um modelo pior | [`api/tests/test_modelo.py`](api/tests/test_modelo.py) |
-| Vídeo | [`docs/video.md`](docs/video.md) |
 
 ## O problema
 
@@ -218,7 +217,7 @@ predicasa/
 │   ├── templates/ e static/         # front-end (HTML, CSS e JS)
 │   ├── tests/                       # testes PyTest
 │   └── requirements.txt
-├── docs/                            # print da tela e roteiro do vídeo
+├── docs/tela.png                    # print da tela
 ├── .github/workflows/ci.yml         # roda flake8 e pytest a cada push
 ├── pytest.ini
 └── setup.cfg                        # configuração do flake8
