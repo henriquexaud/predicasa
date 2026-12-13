@@ -42,7 +42,6 @@ def test_predicao_valida(cliente):
     assert resposta.status_code == 200
     corpo = resposta.get_json()
     assert corpo["faixa"] in {"economico", "medio", "alto"}
-    assert sum(corpo["probabilidades"].values()) == pytest.approx(1.0, abs=1e-3)
     assert set(corpo["intervalo"]) == {"min", "max"}
 
 

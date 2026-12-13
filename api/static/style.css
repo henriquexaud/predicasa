@@ -122,15 +122,6 @@ input:focus, select:focus {
 .selo.alto { background: var(--alto); }
 
 .intervalo { font-size: 1.05rem; margin: 10px 0 20px; }
-.resultado h3 { font-size: 0.95rem; color: var(--suave); margin-bottom: 8px; }
-
-.barra { margin-bottom: 10px; }
-.barra-rotulo { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 4px; }
-.barra-trilho { background: var(--borda); border-radius: 999px; height: 10px; overflow: hidden; }
-.barra-preenchida { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
-.barra-preenchida.economico { background: var(--economico); }
-.barra-preenchida.medio { background: var(--medio); }
-.barra-preenchida.alto { background: var(--alto); }
 
 .info-modelo { color: var(--suave); font-size: 0.8rem; margin: 20px 0 0; }
 

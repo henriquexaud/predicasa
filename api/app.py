@@ -4,15 +4,15 @@ import os
 
 from flask import Flask, jsonify, render_template, request
 
-from ml import ClassificadorAluguel
+from modelo import ModeloAluguel
 from validacao import ErroValidacao, validar_imovel
 
 
-def criar_app(classificador=None):
+def criar_app():
     """Cria a aplicação Flask. O modelo é carregado uma única vez, na inicialização."""
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024  # requisições pequenas bastam
-    modelo = classificador or ClassificadorAluguel.carregar()
+    modelo = ModeloAluguel()
 
     @app.get("/")
     def pagina_inicial():

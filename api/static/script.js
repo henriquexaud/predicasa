@@ -1,7 +1,6 @@
 // Front-end do PrediCasa: envia o formulário para a API e mostra o resultado.
 
 const NOMES_FAIXAS = { economico: "Econômico", medio: "Médio", alto: "Alto" };
-const ORDEM_FAIXAS = ["economico", "medio", "alto"];
 
 const EXEMPLO = {
   cidade: "São Paulo",
@@ -55,40 +54,11 @@ function mostrarErro(mensagem) {
   caixaErro.hidden = !mensagem;
 }
 
-function criarBarra(faixa, probabilidade) {
-  const percentual = Math.round(probabilidade * 100);
-  const barra = document.createElement("div");
-  barra.className = "barra";
-
-  const rotulo = document.createElement("div");
-  rotulo.className = "barra-rotulo";
-  const nome = document.createElement("span");
-  nome.textContent = NOMES_FAIXAS[faixa];
-  const valor = document.createElement("span");
-  valor.textContent = `${percentual}%`;
-  rotulo.append(nome, valor);
-
-  const trilho = document.createElement("div");
-  trilho.className = "barra-trilho";
-  const preenchida = document.createElement("div");
-  preenchida.className = `barra-preenchida ${faixa}`;
-  preenchida.style.width = `${percentual}%`;
-  trilho.append(preenchida);
-
-  barra.append(rotulo, trilho);
-  return barra;
-}
-
 function mostrarResultado(resultado) {
   const selo = document.getElementById("selo");
   selo.textContent = NOMES_FAIXAS[resultado.faixa];
   selo.className = `selo ${resultado.faixa}`;
   document.getElementById("intervalo").textContent = descreverIntervalo(resultado.intervalo);
-
-  const barras = document.getElementById("barras");
-  barras.replaceChildren(
-    ...ORDEM_FAIXAS.map((faixa) => criarBarra(faixa, resultado.probabilidades[faixa] ?? 0))
-  );
 
   document.getElementById("vazio").hidden = true;
   document.getElementById("previsao").hidden = false;

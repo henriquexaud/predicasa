@@ -15,10 +15,10 @@ Vídeo de demonstração: _link a adicionar_
 | Parte | Onde |
 | --- | --- |
 | Notebook (treino, avaliação e exportação do modelo) | [`notebook/predicasa.ipynb`](notebook/predicasa.ipynb) |
-| Back-end Flask | [`api/app.py`](api/app.py) e [`api/ml/`](api/ml) |
+| Back-end Flask | [`api/app.py`](api/app.py) e [`api/modelo.py`](api/modelo.py) |
 | Front-end | [`api/templates/`](api/templates) e [`api/static/`](api/static) |
 | Teste de desempenho do modelo | [`api/tests/test_modelo.py`](api/tests/test_modelo.py) |
-| Modelo exportado | [`api/artefatos/`](api/artefatos) |
+| Modelo exportado | [`api/artefatos/modelo_aluguel.pkl`](api/artefatos) |
 
 ## O problema
 
@@ -44,12 +44,12 @@ Comparei KNN, Árvore de Decisão, Naive Bayes e SVM, cada um com os dados origi
 
 | Algoritmo | Acurácia (validação cruzada) |
 | --- | --- |
-| **SVM** | **0,728** |
-| KNN | 0,717 |
-| Árvore de Decisão | 0,711 |
-| Naive Bayes | 0,667 |
+| **SVM** | **0,735** |
+| KNN | 0,726 |
+| Árvore de Decisão | 0,714 |
+| Naive Bayes | 0,669 |
 
-O SVM com dados padronizados ficou com o melhor resultado. No conjunto de teste ele acertou **73,5%** das faixas, e no golden dataset (uma parte dos dados que separei só para os testes) acertou **71,8%**. Todos os critérios acima foram atendidos. A maior dificuldade é a faixa média, que fica entre as outras duas.
+O SVM com dados padronizados ficou com o melhor resultado. No conjunto de teste, que o modelo não viu no treino, ele acertou **72,7%** das faixas e atendeu a todos os critérios acima. A maior dificuldade é a faixa média, que fica entre as outras duas.
 
 O passo a passo completo, com as explicações, está no notebook.
 
@@ -72,17 +72,15 @@ O notebook roda direto no Colab pelo botão lá em cima (*Ambiente de execução
 
 ## Como a aplicação funciona
 
-O navegador envia os dados do formulário para `POST /api/predict`. O Flask valida os campos e passa para o modelo, que devolve a faixa e a probabilidade de cada uma.
+O navegador envia os dados do formulário para `POST /api/predict`. O Flask confere os campos e passa para o modelo, que devolve a faixa prevista e o intervalo de aluguel dela.
 
 O arquivo `.pkl` guarda o pipeline inteiro (tratamento dos dados + SVM). Por isso o back-end não precisa repetir nenhum tratamento feito no notebook.
 
-Organização do back-end:
+Arquivos do back-end:
 
 - `app.py`: rotas;
 - `validacao.py`: confere os dados recebidos;
-- `ml/carregador.py`: lê o modelo e os arquivos auxiliares;
-- `ml/classificador.py`: faz a previsão;
-- `ml/avaliador.py`: calcula as métricas usadas no teste.
+- `modelo.py`: carrega o `.pkl` e faz a previsão.
 
 Exemplo de chamada:
 
@@ -95,9 +93,9 @@ curl -X POST http://127.0.0.1:5000/api/predict \
 
 ## Testes
 
-O teste em `api/tests/test_modelo.py` carrega o modelo e mede o desempenho no golden dataset (1.032 imóveis que não foram usados no treino). Se alguém trocar o `.pkl` por um modelo que não atenda aos critérios, o teste falha. Testei isso trocando por um Naive Bayes, e 3 testes falharam.
+O teste em `api/tests/test_modelo.py` carrega o modelo e mede o desempenho no conjunto de teste exportado pelo notebook (2.063 imóveis que não foram usados no treino). Se alguém trocar o `.pkl` por um modelo que não atenda aos critérios, o teste falha. Testei isso trocando por um Naive Bayes, e 3 testes falharam.
 
-Os outros testes cobrem a API (rotas e dados inválidos), a leitura dos arquivos e o cálculo das métricas. Os testes e o flake8 também rodam no GitHub Actions a cada push.
+O `api/tests/test_api.py` testa as rotas e se a API recusa dados inválidos. Os testes e o flake8 também rodam no GitHub Actions a cada push.
 
 ## Segurança
 
