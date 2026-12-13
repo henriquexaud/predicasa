@@ -1,12 +1,9 @@
-"""Testes de desempenho do modelo no golden dataset.
+"""Teste de desempenho do modelo no golden dataset.
 
-Um modelo que não atender a estes critérios não deve ir para a aplicação.
-O golden dataset (api/artefatos/golden_dataset.csv) foi separado no início do
-notebook e nunca foi usado em treino, nem no retreino final do modelo.
-
-Os limites vêm dos critérios de aceitação da especificação (README e seção 1
-do notebook). Eles ficam aqui, no teste, e não nos artefatos do modelo, para que
-um modelo novo não possa rebaixar a própria exigência.
+O golden dataset foi separado no início do notebook e nunca entrou no treino.
+Se o modelo não atender aos critérios abaixo, ele não deve ir para a aplicação.
+Os limites ficam aqui, e não no metadata.json, para um modelo novo não poder
+mudar a própria exigência.
 """
 
 import pytest

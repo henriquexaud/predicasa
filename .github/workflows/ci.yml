@@ -1,6 +1,4 @@
-# Integração contínua: a cada push ou pull request, confere o estilo do código
-# e roda os testes. Um modelo novo que não atenda aos critérios de aceitação
-# no golden dataset deixa o build vermelho.
+# Roda o flake8 e os testes a cada push.
 name: CI
 
 on:
