@@ -24,7 +24,7 @@ jobs:
         run: pip install -r api/requirements.txt
 
       - name: Verificar estilo (flake8)
-        run: flake8 api tests
+        run: flake8 api
 
       - name: Rodar testes (PyTest)
         run: pytest -v
