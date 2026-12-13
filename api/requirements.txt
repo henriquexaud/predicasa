@@ -1,0 +1,7 @@
+# Versões fixadas: o modelo (.pkl) foi exportado com estas versões e deve ser carregado com elas.
+flask==3.1.3
+scikit-learn==1.10.0
+pandas==3.1.2
+numpy==2.5.5
+joblib==1.6.0
+pytest==9.2.0
