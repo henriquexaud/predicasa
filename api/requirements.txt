@@ -5,6 +5,8 @@ pandas==3.1.2
 numpy==2.5.5
 joblib==1.6.0  # dependência do scikit-learn
 
-# Desenvolvimento: testes e verificação de estilo
+# Desenvolvimento: testes, estilo (flake8) e segurança (bandit e pip-audit)
 pytest==9.2.0
 flake8==7.5.0
+bandit==1.9.4
+pip-audit==2.10.1

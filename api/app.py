@@ -14,6 +14,16 @@ def criar_app():
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024  # requisições pequenas bastam
     modelo = ModeloAluguel()
 
+    @app.after_request
+    def cabecalhos_de_seguranca(resposta):
+        # Recomendações do OWASP: só carregar arquivos do próprio site, não deixar
+        # a página ser aberta dentro de outro site (clickjacking) e não deixar o
+        # navegador "adivinhar" o tipo do conteúdo.
+        resposta.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
+        resposta.headers["X-Content-Type-Options"] = "nosniff"
+        resposta.headers["Referrer-Policy"] = "no-referrer"
+        return resposta
+
     @app.get("/")
     def pagina_inicial():
         return render_template("index.html", cidades=modelo.cidades)

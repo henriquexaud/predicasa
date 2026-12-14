@@ -1,4 +1,4 @@
-# Roda o flake8 e os testes a cada push.
+# A cada push: estilo (flake8), segurança (bandit e pip-audit) e testes (PyTest).
 name: CI
 
 on:
@@ -23,6 +23,12 @@ jobs:
 
       - name: Verificar estilo (flake8)
         run: flake8 api
+
+      - name: Análise estática de segurança (bandit)
+        run: bandit -r api -x api/tests
+
+      - name: Vulnerabilidades conhecidas nas dependências (pip-audit)
+        run: pip-audit -r api/requirements.txt
 
       - name: Rodar testes (PyTest)
         run: pytest -v

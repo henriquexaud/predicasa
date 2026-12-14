@@ -18,6 +18,7 @@ Vídeo de demonstração: _link a adicionar_
 | Back-end Flask | [`api/app.py`](api/app.py) e [`api/modelo.py`](api/modelo.py) |
 | Front-end | [`api/templates/`](api/templates) e [`api/static/`](api/static) |
 | Teste de desempenho do modelo | [`api/tests/test_modelo.py`](api/tests/test_modelo.py) |
+| Outros testes (API, validação, segurança) | [`api/tests/`](api/tests) |
 | Modelo exportado | [`api/artefatos/modelo_aluguel.pkl`](api/artefatos) |
 
 ## O problema
@@ -95,13 +96,24 @@ curl -X POST http://127.0.0.1:5000/api/predict \
 
 O teste em `api/tests/test_modelo.py` carrega o modelo e mede o desempenho no conjunto de teste exportado pelo notebook (2.063 imóveis que não foram usados no treino). Se alguém trocar o `.pkl` por um modelo que não atenda aos critérios, o teste falha. Testei isso trocando por um Naive Bayes, e 3 testes falharam.
 
-O `api/tests/test_api.py` testa as rotas e se a API recusa dados inválidos. Os testes e o flake8 também rodam no GitHub Actions a cada push.
+Os outros testes usam o que vi na disciplina de Teste e Qualidade de Software:
+
+- `test_validacao.py` (testes de unidade): montei os casos com análise do valor limite e classes de equivalência. Para cada campo com faixa de valores, testo o mínimo e o máximo (devem passar) e os valores logo fora, mínimo - 1 e máximo + 1 (devem ser recusados). Também tem um caso para cada tipo de entrada inválida: texto, número decimal, campo vazio, cidade fora da lista e campo ausente.
+- `test_api.py` (testes de integração): chamam as rotas como o navegador faria.
+- `test_seguranca.py`: confere as proteções da seção abaixo.
+
+São 66 testes, e a maioria é de unidade, que é rápida, como sugere a pirâmide de testes.
+
+No GitHub Actions, a cada push, rodam o flake8 (estilo), o `bandit` (análise estática de segurança), o `pip-audit` (procura vulnerabilidades conhecidas nas versões das bibliotecas) e o PyTest.
 
 ## Segurança
 
-- A API valida tipo e faixa de todos os campos e não grava nada do que o usuário digita.
-- O `.pkl` só é carregado de dentro do repositório, já que abrir um pickle de origem desconhecida pode executar código.
-- As versões das bibliotecas estão fixadas no `requirements.txt`.
+Pensei nas ameaças a partir das entradas da aplicação (o formulário e o arquivo do modelo), como na modelagem de ameaças vista em Desenvolvimento de Software Seguro:
+
+- Dados maliciosos ou absurdos no formulário: a API valida tipo e faixa de todos os campos e recusa requisições com mais de 16 KB. Nada do que o usuário digita é gravado.
+- Arquivo do modelo trocado ou corrompido: abrir um pickle alterado pode executar código. O notebook salva o hash SHA-256 do `.pkl` no `metadata.json`, e o back-end confere esse hash antes de abrir o arquivo. Se não bater, a aplicação não sobe. Isso garante a integridade do arquivo; para garantir também quem gerou o modelo, seria preciso uma assinatura digital.
+- Página aberta dentro de outro site (clickjacking) ou carregando scripts de fora: as respostas têm cabeçalhos de segurança (`Content-Security-Policy`, `X-Content-Type-Options` e `Referrer-Policy`).
+- Biblioteca com falha conhecida: as versões estão fixadas no `requirements.txt` e o `pip-audit` confere todas a cada push. O `bandit` apontou o uso do `pickle` (CWE-502); depois de colocar a verificação do hash, marquei essa linha com `# nosec`.
 - No notebook tem uma seção sobre anonimização: com os valores exatos, 91% dos imóveis são únicos na base; agrupando área, andar e condomínio em faixas, esse número cai para 6%.
 
 ## Limitações
@@ -112,6 +124,6 @@ O `api/tests/test_api.py` testa as rotas e se a API recusa dados inválidos. Os 
 
 ## Trocando o modelo
 
-1. Rode o notebook e baixe os arquivos da pasta `modelo_exportado`.
-2. Copie para `api/artefatos/`.
+1. Rode o notebook e baixe os três arquivos da pasta `modelo_exportado`.
+2. Copie todos para `api/artefatos/` (o `metadata.json` novo traz o hash do `.pkl` novo).
 3. Rode `pytest`. Só use o modelo novo se tudo passar.

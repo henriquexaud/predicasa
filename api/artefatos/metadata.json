@@ -42,5 +42,6 @@
     "scikit-learn": "1.10.0",
     "pandas": "3.1.2"
   },
-  "treinado_em": "2026-12-13"
+  "treinado_em": "2026-12-14",
+  "sha256_modelo": "aa6f96e8c41e656d49cba44561ad2d19f1972b5d19c1f51b1c81f7ffa216a91b"
 }
