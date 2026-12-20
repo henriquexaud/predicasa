@@ -15,12 +15,33 @@ def cliente():
     return app.test_client()
 
 
-@pytest.mark.parametrize("rota", ["/", "/api/health"])
-def test_respostas_tem_cabecalhos_de_seguranca(cliente, rota):
-    cabecalhos = cliente.get(rota).headers
+def test_respostas_tem_cabecalhos_de_seguranca(cliente):
+    cabecalhos = cliente.get("/api/health").headers
     assert "frame-ancestors 'none'" in cabecalhos["Content-Security-Policy"]
     assert cabecalhos["X-Content-Type-Options"] == "nosniff"
     assert cabecalhos["Referrer-Policy"] == "no-referrer"
+
+
+def test_cors_libera_o_front(cliente):
+    resposta = cliente.get("/api/health", headers={"Origin": "http://127.0.0.1:8000"})
+    assert resposta.headers["Access-Control-Allow-Origin"] == "http://127.0.0.1:8000"
+
+
+def test_cors_libera_o_envio_do_formulario(cliente):
+    # Antes do POST com JSON, o navegador pergunta à API se pode enviar (OPTIONS).
+    resposta = cliente.options("/api/predict", headers={
+        "Origin": "http://localhost:8000",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "Content-Type",
+    })
+    assert resposta.status_code == 200
+    assert resposta.headers["Access-Control-Allow-Origin"] == "http://localhost:8000"
+    assert resposta.headers["Access-Control-Allow-Headers"] == "Content-Type"
+
+
+def test_cors_bloqueia_outro_site(cliente):
+    resposta = cliente.get("/api/health", headers={"Origin": "http://site-malicioso.com"})
+    assert "Access-Control-Allow-Origin" not in resposta.headers
 
 
 def test_requisicao_muito_grande_e_recusada(cliente):

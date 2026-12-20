@@ -1,11 +1,19 @@
-"""API Flask do PrediCasa: serve a página e as predições do modelo embarcado."""
+"""API Flask do PrediCasa: recebe os dados do imóvel e devolve a faixa prevista pelo modelo.
+
+A tela fica em outro repositório: github.com/henriquexaud/predicasa-front
+"""
 
 import os
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, request
 
 from modelo import ModeloAluguel
 from validacao import ErroValidacao, validar_imovel
+
+# Sites que podem chamar a API pelo navegador (o front-end).
+ORIGENS_PERMITIDAS = os.environ.get(
+    "ORIGENS_PERMITIDAS", "http://127.0.0.1:8000,http://localhost:8000"
+).split(",")
 
 
 def criar_app():
@@ -22,11 +30,15 @@ def criar_app():
         resposta.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
         resposta.headers["X-Content-Type-Options"] = "nosniff"
         resposta.headers["Referrer-Policy"] = "no-referrer"
-        return resposta
 
-    @app.get("/")
-    def pagina_inicial():
-        return render_template("index.html", cidades=modelo.cidades)
+        # CORS: o front roda em outro endereço, então a API diz quais sites podem
+        # chamá-la. Só os da lista; qualquer outro site é bloqueado pelo navegador.
+        origem = request.headers.get("Origin")
+        if origem in ORIGENS_PERMITIDAS:
+            resposta.headers["Access-Control-Allow-Origin"] = origem
+            resposta.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            resposta.headers["Vary"] = "Origin"
+        return resposta
 
     @app.get("/api/health")
     def saude():

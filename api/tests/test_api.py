@@ -25,12 +25,6 @@ def cliente():
     return app.test_client()
 
 
-def test_pagina_inicial(cliente):
-    resposta = cliente.get("/")
-    assert resposta.status_code == 200
-    assert "PrediCasa" in resposta.get_data(as_text=True)
-
-
 def test_health(cliente):
     resposta = cliente.get("/api/health")
     assert resposta.status_code == 200
