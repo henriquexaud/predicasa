@@ -4,10 +4,10 @@
    do notebook, medidos no conjunto de teste (api/artefatos/dados_teste.csv),
    que ele não viu no treino.
 2. Os outros algoritmos da linha base são treinados com os mesmos dados e
-   passam pela mesma régua. Eles não atingem 70%, então aparecem como XFAIL
-   (falha esperada): a régua barra modelos mais fracos.
+   passam pela mesma régua. Eles não atingem 70% e esses testes FALHAM de
+   propósito: a régua barra modelos mais fracos.
 
-Rode com `pytest api/tests/test_modelo.py -v -s -rx` para ver as métricas e os motivos.
+Rode com `pytest api/tests/test_modelo.py -v -s` para ver as métricas.
 """
 
 from pathlib import Path
@@ -117,14 +117,9 @@ def treino_teste(dados_teste):
     return X_treino, X_teste, y_treino, y_teste
 
 
-# Como no notebook, cada modelo mais fraco precisa atingir a mesma régua do SVM.
-# Eles não atingem: o teste falha, e essa falha é esperada (XFAIL), mostrando que a
-# régua barra esses modelos. strict=True: se algum passar, o teste acusa erro.
-@pytest.mark.parametrize("nome", [
-    pytest.param(nome, marks=pytest.mark.xfail(
-        strict=True, reason=f"{nome} abaixo de {ACURACIA_MINIMA:.0%}: modelo reprovado"))
-    for nome in MODELOS_MAIS_FRACOS
-])
+# Cada modelo mais fraco precisa atingir a mesma régua do SVM. Eles não atingem,
+# então esses testes FALHAM de propósito: é a régua barrando modelos piores.
+@pytest.mark.parametrize("nome", MODELOS_MAIS_FRACOS)
 def test_modelo_mais_fraco_atinge_a_regua(treino_teste, nome):
     X_treino, X_teste, y_treino, y_teste = treino_teste
     pipeline = Pipeline([
@@ -137,4 +132,6 @@ def test_modelo_mais_fraco_atinge_a_regua(treino_teste, nome):
     pipeline.fit(X_treino, y_treino)
     acuracia = accuracy_score(y_teste, pipeline.predict(X_teste))
     print(f"{nome}: acurácia {acuracia:.3f}")
-    assert acuracia >= ACURACIA_MINIMA, f"Acurácia {acuracia:.3f} abaixo de {ACURACIA_MINIMA}"
+    assert acuracia >= ACURACIA_MINIMA, (
+        f"{nome} reprovado: acurácia {acuracia:.3f} abaixo de {ACURACIA_MINIMA}"
+    )
