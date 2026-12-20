@@ -30,5 +30,7 @@ jobs:
       - name: Vulnerabilidades conhecidas nas dependências (pip-audit)
         run: pip-audit -r api/requirements.txt
 
+      # Os 3 testes marcados como "demonstracao" falham de propósito (modelos mais fracos
+      # reprovados pela régua) e ficam só para rodar no terminal.
       - name: Rodar testes (PyTest)
-        run: pytest -v
+        run: pytest -v -m "not demonstracao"

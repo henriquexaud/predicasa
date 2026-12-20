@@ -119,6 +119,8 @@ def treino_teste(dados_teste):
 
 # Cada modelo mais fraco precisa atingir a mesma régua do SVM. Eles não atingem,
 # então esses testes FALHAM de propósito: é a régua barrando modelos piores.
+# O CI do GitHub não roda esses três (marca "demonstracao"); no terminal eles aparecem.
+@pytest.mark.demonstracao
 @pytest.mark.parametrize("nome", MODELOS_MAIS_FRACOS)
 def test_modelo_mais_fraco_atinge_a_regua(treino_teste, nome):
     X_treino, X_teste, y_treino, y_teste = treino_teste
