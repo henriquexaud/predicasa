@@ -100,7 +100,7 @@ curl -X POST http://127.0.0.1:5000/api/predict \
 
 O teste em `api/tests/test_modelo.py` carrega o modelo e mede o desempenho no conjunto de teste exportado pelo notebook (2.063 imóveis que não foram usados no treino). Se alguém trocar o `.pkl` por um modelo que não atenda aos critérios, o teste falha. Testei isso trocando por um Naive Bayes, e 3 testes falharam.
 
-No mesmo arquivo, o teste treina KNN, Árvore de Decisão e Naive Bayes com os mesmos dados e cobra deles a mesma acurácia de 70%. Os três falham de propósito (FAILED), mostrando que a régua barra modelos mais fracos e só o SVM passa. Para ver: `pytest api/tests/test_modelo.py -v -s`. Esses três têm a marca `demonstracao`, e o GitHub Actions roda `pytest -m "not demonstracao"` para o CI não ficar vermelho por uma falha proposital.
+No mesmo arquivo, o teste treina KNN, Árvore de Decisão e Naive Bayes com os mesmos dados e cobra deles a mesma acurácia de 70%. Os três falham de propósito (FAILED), mostrando que a régua barra modelos mais fracos e só o SVM passa. Para ver só o que passou e o que falhou: `pytest api/tests/test_modelo.py -v --tb=no -rN --no-header`. Esses três têm a marca `demonstracao`, e o GitHub Actions roda `pytest -m "not demonstracao"` para o CI não ficar vermelho por uma falha proposital.
 
 Os outros testes usam o que vi na disciplina de Teste e Qualidade de Software:
 

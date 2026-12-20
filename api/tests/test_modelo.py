@@ -7,7 +7,7 @@
    passam pela mesma régua. Eles não atingem 70% e esses testes FALHAM de
    propósito: a régua barra modelos mais fracos.
 
-Rode com `pytest api/tests/test_modelo.py -v -s` para ver as métricas.
+Para uma saída limpa: `pytest api/tests/test_modelo.py -v --tb=no -rN --no-header`.
 """
 
 from pathlib import Path
@@ -47,19 +47,19 @@ def previsoes(dados_teste):
     return ModeloAluguel().prever_varios(dados_teste)
 
 
-def test_acuracia(dados_teste, previsoes):
+def test_svm_acuracia(dados_teste, previsoes):
     acuracia = accuracy_score(dados_teste["faixa"], previsoes)
     print(f"SVM: acurácia {acuracia:.3f}")
     assert acuracia >= ACURACIA_MINIMA, f"Acurácia {acuracia:.3f} abaixo de {ACURACIA_MINIMA}"
 
 
-def test_f1_macro(dados_teste, previsoes):
+def test_svm_f1_macro(dados_teste, previsoes):
     f1 = f1_score(dados_teste["faixa"], previsoes, average="macro")
     assert f1 >= F1_MACRO_MINIMO, f"F1 macro {f1:.3f} abaixo de {F1_MACRO_MINIMO}"
 
 
 @pytest.mark.parametrize("faixa", FAIXAS)
-def test_recall_por_faixa(dados_teste, previsoes, faixa):
+def test_svm_recall(dados_teste, previsoes, faixa):
     recalls = dict(zip(FAIXAS, recall_score(
         dados_teste["faixa"], previsoes, labels=FAIXAS, average=None
     )))
@@ -68,7 +68,7 @@ def test_recall_por_faixa(dados_teste, previsoes, faixa):
     )
 
 
-def test_erros_graves(dados_teste, previsoes):
+def test_svm_erros_graves(dados_teste, previsoes):
     reais = dados_teste["faixa"]
     graves = ((reais == "economico") & (previsoes == "alto")) | (
         (reais == "alto") & (previsoes == "economico")
@@ -122,7 +122,7 @@ def treino_teste(dados_teste):
 # O CI do GitHub não roda esses três (marca "demonstracao"); no terminal eles aparecem.
 @pytest.mark.demonstracao
 @pytest.mark.parametrize("nome", MODELOS_MAIS_FRACOS)
-def test_modelo_mais_fraco_atinge_a_regua(treino_teste, nome):
+def test_modelo_fraco_acuracia(treino_teste, nome):
     X_treino, X_teste, y_treino, y_teste = treino_teste
     pipeline = Pipeline([
         ("preprocessamento", ColumnTransformer([
