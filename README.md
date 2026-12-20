@@ -98,9 +98,9 @@ curl -X POST http://127.0.0.1:5000/api/predict \
 
 ## Testes
 
-O teste em `api/tests/test_modelo.py` carrega o modelo e mede o desempenho no conjunto de teste exportado pelo notebook (2.063 imóveis que não foram usados no treino). Se alguém trocar o `.pkl` por um modelo que não atenda aos critérios, o teste falha. Testei isso trocando por um Naive Bayes, e 3 testes falharam.
+O teste em `api/tests/test_modelo.py` carrega o modelo e mede o desempenho no conjunto de teste exportado pelo notebook (2.063 imóveis que não foram usados no treino). Se alguém trocar o `.pkl` por um modelo que não atenda aos critérios, o teste falha. Testei isso trocando por um Naive Bayes, e o teste falhou.
 
-No mesmo arquivo, o teste treina KNN, Árvore de Decisão e Naive Bayes com os mesmos dados e cobra deles a mesma acurácia de 70%. Os três falham de propósito (FAILED), mostrando que a régua barra modelos mais fracos e só o SVM passa. Para ver só o que passou e o que falhou: `pytest api/tests/test_modelo.py -v --tb=no -rN --no-header`. Esses três têm a marca `demonstracao`, e o GitHub Actions roda `pytest -m "not demonstracao"` para o CI não ficar vermelho por uma falha proposital.
+No mesmo arquivo, o teste treina KNN, Árvore de Decisão e Naive Bayes com os mesmos dados e passa os três pela mesma régua do SVM (a mesma função `reprovacoes`, com os quatro critérios). Os três falham de propósito (FAILED), mostrando que a régua barra modelos mais fracos e só o SVM passa. Para ver só o resultado e a acurácia de cada modelo: `pytest api/tests/test_modelo.py -v -s --tb=no -rN --no-header` (SVM 72,7% passa; KNN 66,8%, Árvore 66,7% e Naive Bayes 68,0% falham). Esses três têm a marca `demonstracao`, e o GitHub Actions roda `pytest -m "not demonstracao"` para o CI não ficar vermelho por uma falha proposital.
 
 Os outros testes usam o que vi na disciplina de Teste e Qualidade de Software:
 
@@ -108,7 +108,7 @@ Os outros testes usam o que vi na disciplina de Teste e Qualidade de Software:
 - `test_api.py` (testes de integração): chamam as rotas como o navegador faria.
 - `test_seguranca.py`: confere as proteções da seção abaixo.
 
-São 70 testes (67 passam e 3 falham de propósito, os dos modelos mais fracos), e a maioria é de unidade, que é rápida, como sugere a pirâmide de testes.
+São 65 testes (62 passam e 3 falham de propósito, os dos modelos mais fracos), e a maioria é de unidade, que é rápida, como sugere a pirâmide de testes.
 
 No GitHub Actions, a cada push, rodam o flake8 (estilo), o `bandit` (análise estática de segurança), o `pip-audit` (procura vulnerabilidades conhecidas nas versões das bibliotecas) e o PyTest.
 
