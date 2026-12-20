@@ -1,13 +1,16 @@
 """Teste de desempenho do modelo.
 
-1. O modelo exportado (SVM) precisa atender aos critérios definidos na seção 1
-   do notebook, medidos no conjunto de teste (api/artefatos/dados_teste.csv),
-   que ele não viu no treino.
-2. Os outros algoritmos da linha base são treinados com os mesmos dados e
-   passam pela mesma régua. Eles não atingem 70% e esses testes FALHAM de
-   propósito: a régua barra modelos mais fracos.
+Todos os modelos passam pela mesma régua, com os quatro critérios da seção 1
+do notebook, medidos no conjunto de teste (api/artefatos/dados_teste.csv),
+que nenhum deles viu no treino.
 
-Para uma saída limpa: `pytest api/tests/test_modelo.py -v --tb=no -rN --no-header`.
+1. O SVM, que é o modelo exportado, passa.
+2. Os outros algoritmos da linha base (KNN, Árvore e Naive Bayes) são
+   treinados com os mesmos dados e não atingem 70% de acurácia. Esses testes
+   FALHAM de propósito: a régua barra modelos mais fracos.
+
+Para uma saída limpa: `pytest api/tests/test_modelo.py -v -s --tb=no -rN --no-header`
+(o -s mostra a acurácia de cada modelo ao lado do resultado).
 """
 
 from pathlib import Path
@@ -35,6 +38,28 @@ RECALL_MINIMO = 0.55
 ERROS_GRAVES_MAXIMO = 0.02  # imóvel econômico previsto como alto, ou o contrário
 
 
+def reprovacoes(reais, previstas):
+    """Aplica a régua e devolve a lista de critérios que o modelo não atingiu."""
+    reais, previstas = np.asarray(reais), np.asarray(previstas)
+    falhas = []
+    acuracia = accuracy_score(reais, previstas)
+    print(f"acurácia {acuracia:.1%}", end=" ")  # aparece no terminal com -s
+    if acuracia < ACURACIA_MINIMA:
+        falhas.append(f"acurácia {acuracia:.1%} abaixo de {ACURACIA_MINIMA:.0%}")
+    f1 = f1_score(reais, previstas, average="macro")
+    if f1 < F1_MACRO_MINIMO:
+        falhas.append(f"F1 macro {f1:.1%} abaixo de {F1_MACRO_MINIMO:.0%}")
+    recalls = recall_score(reais, previstas, labels=FAIXAS, average=None)
+    for faixa, recall in zip(FAIXAS, recalls):
+        if recall < RECALL_MINIMO:
+            falhas.append(f"recall da faixa {faixa} {recall:.1%} abaixo de {RECALL_MINIMO:.0%}")
+    graves = (((reais == "economico") & (previstas == "alto"))
+              | ((reais == "alto") & (previstas == "economico"))).mean()
+    if graves > ERROS_GRAVES_MAXIMO:
+        falhas.append(f"erros graves {graves:.1%} acima de {ERROS_GRAVES_MAXIMO:.0%}")
+    return falhas
+
+
 # ---------- 1. O modelo exportado passa ----------
 
 @pytest.fixture(scope="module")
@@ -42,40 +67,10 @@ def dados_teste():
     return pd.read_csv(PASTA_ARTEFATOS / "dados_teste.csv")
 
 
-@pytest.fixture(scope="module")
-def previsoes(dados_teste):
-    return ModeloAluguel().prever_varios(dados_teste)
-
-
-def test_svm_acuracia(dados_teste, previsoes):
-    acuracia = accuracy_score(dados_teste["faixa"], previsoes)
-    print(f"SVM: acurácia {acuracia:.3f}")
-    assert acuracia >= ACURACIA_MINIMA, f"Acurácia {acuracia:.3f} abaixo de {ACURACIA_MINIMA}"
-
-
-def test_svm_f1_macro(dados_teste, previsoes):
-    f1 = f1_score(dados_teste["faixa"], previsoes, average="macro")
-    assert f1 >= F1_MACRO_MINIMO, f"F1 macro {f1:.3f} abaixo de {F1_MACRO_MINIMO}"
-
-
-@pytest.mark.parametrize("faixa", FAIXAS)
-def test_svm_recall(dados_teste, previsoes, faixa):
-    recalls = dict(zip(FAIXAS, recall_score(
-        dados_teste["faixa"], previsoes, labels=FAIXAS, average=None
-    )))
-    assert recalls[faixa] >= RECALL_MINIMO, (
-        f"Recall da faixa {faixa} {recalls[faixa]:.3f} abaixo de {RECALL_MINIMO}"
-    )
-
-
-def test_svm_erros_graves(dados_teste, previsoes):
-    reais = dados_teste["faixa"]
-    graves = ((reais == "economico") & (previsoes == "alto")) | (
-        (reais == "alto") & (previsoes == "economico")
-    )
-    assert graves.mean() <= ERROS_GRAVES_MAXIMO, (
-        f"Erros graves {graves.mean():.1%} acima de {ERROS_GRAVES_MAXIMO:.0%}"
-    )
+def test_svm(dados_teste):
+    previstas = ModeloAluguel().prever_varios(dados_teste)
+    falhas = reprovacoes(dados_teste["faixa"], previstas)
+    assert not falhas, "SVM reprovado: " + "; ".join(falhas)
 
 
 # ---------- 2. Modelos mais fracos são reprovados ----------
@@ -117,12 +112,12 @@ def treino_teste(dados_teste):
     return X_treino, X_teste, y_treino, y_teste
 
 
-# Cada modelo mais fraco precisa atingir a mesma régua do SVM. Eles não atingem,
+# Cada modelo mais fraco passa pela mesma régua do SVM. Eles não atingem,
 # então esses testes FALHAM de propósito: é a régua barrando modelos piores.
 # O CI do GitHub não roda esses três (marca "demonstracao"); no terminal eles aparecem.
 @pytest.mark.demonstracao
 @pytest.mark.parametrize("nome", MODELOS_MAIS_FRACOS)
-def test_modelo_fraco_acuracia(treino_teste, nome):
+def test_modelo_fraco(treino_teste, nome):
     X_treino, X_teste, y_treino, y_teste = treino_teste
     pipeline = Pipeline([
         ("preprocessamento", ColumnTransformer([
@@ -132,8 +127,5 @@ def test_modelo_fraco_acuracia(treino_teste, nome):
         ("modelo", MODELOS_MAIS_FRACOS[nome]),
     ])
     pipeline.fit(X_treino, y_treino)
-    acuracia = accuracy_score(y_teste, pipeline.predict(X_teste))
-    print(f"{nome}: acurácia {acuracia:.3f}")
-    assert acuracia >= ACURACIA_MINIMA, (
-        f"{nome} reprovado: acurácia {acuracia:.3f} abaixo de {ACURACIA_MINIMA}"
-    )
+    falhas = reprovacoes(y_teste, pipeline.predict(X_teste))
+    assert not falhas, f"{nome} reprovado: " + "; ".join(falhas)
