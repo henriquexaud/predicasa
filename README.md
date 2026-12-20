@@ -100,7 +100,7 @@ curl -X POST http://127.0.0.1:5000/api/predict \
 
 O teste em `api/tests/test_modelo.py` carrega o modelo e mede o desempenho no conjunto de teste exportado pelo notebook (2.063 imóveis que não foram usados no treino). Se alguém trocar o `.pkl` por um modelo que não atenda aos critérios, o teste falha. Testei isso trocando por um Naive Bayes, e 3 testes falharam.
 
-No mesmo arquivo, o teste treina KNN, Árvore de Decisão e Naive Bayes com os mesmos dados e confere que os três ficam abaixo de 70% de acurácia, ou seja, que a régua barra modelos mais fracos. Para ver as métricas: `pytest api/tests/test_modelo.py -v -s`.
+No mesmo arquivo, o teste treina KNN, Árvore de Decisão e Naive Bayes com os mesmos dados e cobra deles a mesma acurácia de 70%. Os três falham de propósito (FAILED), mostrando que a régua barra modelos mais fracos e só o SVM passa. Para ver: `pytest api/tests/test_modelo.py -v -s`.
 
 Os outros testes usam o que vi na disciplina de Teste e Qualidade de Software:
 
@@ -108,7 +108,7 @@ Os outros testes usam o que vi na disciplina de Teste e Qualidade de Software:
 - `test_api.py` (testes de integração): chamam as rotas como o navegador faria.
 - `test_seguranca.py`: confere as proteções da seção abaixo.
 
-São 70 testes, e a maioria é de unidade, que é rápida, como sugere a pirâmide de testes.
+São 70 testes (67 passam e 3 falham de propósito, os dos modelos mais fracos), e a maioria é de unidade, que é rápida, como sugere a pirâmide de testes.
 
 No GitHub Actions, a cada push, rodam o flake8 (estilo), o `bandit` (análise estática de segurança), o `pip-audit` (procura vulnerabilidades conhecidas nas versões das bibliotecas) e o PyTest.
 
