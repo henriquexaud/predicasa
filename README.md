@@ -2,7 +2,7 @@
 
 Classificador da faixa de aluguel de um imóvel (econômico, médio ou alto) a partir de dados simples de um anúncio: cidade, área, quartos, condomínio etc.
 
-MVP da pós em Engenharia de Software da PUC-Rio. O projeto tem duas partes: um notebook no Colab, onde o modelo é treinado, e uma aplicação web em Flask, que carrega o modelo e faz a previsão.
+MVP da pós em Engenharia de Software da PUC-Rio. Este repositório tem o notebook no Colab, onde o modelo é treinado, e a API em Flask, que carrega o modelo e faz a previsão. A tela fica em outro repositório: [predicasa-front](https://github.com/henriquexaud/predicasa-front).
 
 [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/henriquexaud/predicasa/blob/main/notebook/predicasa.ipynb)
 
@@ -16,7 +16,7 @@ Vídeo de demonstração: _link a adicionar_
 | --- | --- |
 | Notebook (treino, avaliação e exportação do modelo) | [`notebook/predicasa.ipynb`](notebook/predicasa.ipynb) |
 | Back-end Flask | [`api/app.py`](api/app.py) e [`api/modelo.py`](api/modelo.py) |
-| Front-end | [`api/templates/`](api/templates) e [`api/static/`](api/static) |
+| Front-end (HTML, CSS e JS) | repositório [predicasa-front](https://github.com/henriquexaud/predicasa-front) |
 | Teste de desempenho do modelo | [`api/tests/test_modelo.py`](api/tests/test_modelo.py) |
 | Outros testes (API, validação, segurança) | [`api/tests/`](api/tests) |
 | Modelo exportado | [`api/artefatos/modelo_aluguel.pkl`](api/artefatos) |
@@ -65,15 +65,19 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r api/requirements.txt
 
-python api/app.py                # abre em http://127.0.0.1:5000
+python api/app.py                # API em http://127.0.0.1:5000
 pytest                           # roda os testes
 ```
+
+Para usar a tela, suba também o front-end, seguindo o README do [predicasa-front](https://github.com/henriquexaud/predicasa-front).
 
 O notebook roda direto no Colab pelo botão lá em cima (*Ambiente de execução > Executar tudo*). Leva uns 3 a 4 minutos.
 
 ## Como a aplicação funciona
 
-O navegador envia os dados do formulário para `POST /api/predict`. O Flask confere os campos e passa para o modelo, que devolve a faixa prevista e o intervalo de aluguel dela.
+O front-end envia os dados do formulário para `POST /api/predict`. O Flask confere os campos e passa para o modelo, que devolve a faixa prevista e o intervalo de aluguel dela.
+
+Como o front roda em outro endereço (`http://127.0.0.1:8000`), a API libera só ele por CORS. A lista de endereços permitidos fica em `ORIGENS_PERMITIDAS`, no `app.py`.
 
 O arquivo `.pkl` guarda o pipeline inteiro (tratamento dos dados + SVM). Por isso o back-end não precisa repetir nenhum tratamento feito no notebook.
 
@@ -104,7 +108,7 @@ Os outros testes usam o que vi na disciplina de Teste e Qualidade de Software:
 - `test_api.py` (testes de integração): chamam as rotas como o navegador faria.
 - `test_seguranca.py`: confere as proteções da seção abaixo.
 
-São 69 testes, e a maioria é de unidade, que é rápida, como sugere a pirâmide de testes.
+São 70 testes, e a maioria é de unidade, que é rápida, como sugere a pirâmide de testes.
 
 No GitHub Actions, a cada push, rodam o flake8 (estilo), o `bandit` (análise estática de segurança), o `pip-audit` (procura vulnerabilidades conhecidas nas versões das bibliotecas) e o PyTest.
 
@@ -114,7 +118,8 @@ Pensei nas ameaças a partir das entradas da aplicação (o formulário e o arqu
 
 - Dados maliciosos ou absurdos no formulário: a API valida tipo e faixa de todos os campos e recusa requisições com mais de 16 KB. Nada do que o usuário digita é gravado.
 - Arquivo do modelo trocado ou corrompido: abrir um pickle alterado pode executar código. O notebook salva o hash SHA-256 do `.pkl` no `metadata.json`, e o back-end confere esse hash antes de abrir o arquivo. Se não bater, a aplicação não sobe. Isso garante a integridade do arquivo; para garantir também quem gerou o modelo, seria preciso uma assinatura digital.
-- Página aberta dentro de outro site (clickjacking) ou carregando scripts de fora: as respostas têm cabeçalhos de segurança (`Content-Security-Policy`, `X-Content-Type-Options` e `Referrer-Policy`).
+- Resposta aberta dentro de outro site (clickjacking) ou carregando scripts de fora: as respostas têm cabeçalhos de segurança (`Content-Security-Policy`, `X-Content-Type-Options` e `Referrer-Policy`).
+- Outro site chamando a API pelo navegador: o CORS só libera os endereços do front-end, em vez de liberar qualquer site com `*`.
 - Biblioteca com falha conhecida: as versões estão fixadas no `requirements.txt` e o `pip-audit` confere todas a cada push. O `bandit` apontou o uso do `pickle` (CWE-502); depois de colocar a verificação do hash, marquei essa linha com `# nosec`.
 - No notebook tem uma seção sobre anonimização: com os valores exatos, 91% dos imóveis são únicos na base; agrupando área, andar e condomínio em faixas, esse número cai para 6%.
 
