@@ -3,10 +3,11 @@
 1. O modelo exportado (SVM) precisa atender aos critérios definidos na seção 1
    do notebook, medidos no conjunto de teste (api/artefatos/dados_teste.csv),
    que ele não viu no treino.
-2. Para mostrar que a régua funciona, os outros algoritmos da linha base são
-   treinados com os mesmos dados e precisam ser reprovados.
+2. Os outros algoritmos da linha base são treinados com os mesmos dados e
+   passam pela mesma régua. Eles não atingem 70%, então aparecem como XFAIL
+   (falha esperada): a régua barra modelos mais fracos.
 
-Rode com `pytest api/tests/test_modelo.py -v -s` para ver as métricas.
+Rode com `pytest api/tests/test_modelo.py -v -s -rx` para ver as métricas e os motivos.
 """
 
 from pathlib import Path
@@ -116,8 +117,15 @@ def treino_teste(dados_teste):
     return X_treino, X_teste, y_treino, y_teste
 
 
-@pytest.mark.parametrize("nome", MODELOS_MAIS_FRACOS)
-def test_modelo_mais_fraco_e_reprovado(treino_teste, nome):
+# Como no notebook, cada modelo mais fraco precisa atingir a mesma régua do SVM.
+# Eles não atingem: o teste falha, e essa falha é esperada (XFAIL), mostrando que a
+# régua barra esses modelos. strict=True: se algum passar, o teste acusa erro.
+@pytest.mark.parametrize("nome", [
+    pytest.param(nome, marks=pytest.mark.xfail(
+        strict=True, reason=f"{nome} abaixo de {ACURACIA_MINIMA:.0%}: modelo reprovado"))
+    for nome in MODELOS_MAIS_FRACOS
+])
+def test_modelo_mais_fraco_atinge_a_regua(treino_teste, nome):
     X_treino, X_teste, y_treino, y_teste = treino_teste
     pipeline = Pipeline([
         ("preprocessamento", ColumnTransformer([
@@ -128,5 +136,5 @@ def test_modelo_mais_fraco_e_reprovado(treino_teste, nome):
     ])
     pipeline.fit(X_treino, y_treino)
     acuracia = accuracy_score(y_teste, pipeline.predict(X_teste))
-    print(f"{nome}: acurácia {acuracia:.3f} (mínimo {ACURACIA_MINIMA}) -> reprovado")
-    assert acuracia < ACURACIA_MINIMA, f"{nome} passou na régua e deveria ser reprovado"
+    print(f"{nome}: acurácia {acuracia:.3f}")
+    assert acuracia >= ACURACIA_MINIMA, f"Acurácia {acuracia:.3f} abaixo de {ACURACIA_MINIMA}"
